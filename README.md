@@ -1,10 +1,48 @@
-# Klasifikasi Pemandangan Alam dan Perkotaan pada Foto Perjalanan Berbasis Web Menggunakan CNN Sederhana dan MobileNetV2
+# 🌄 Jelajah — Klasifikasi Pemandangan Perjalanan
 
-**Afzal Raditya Dharma · 202310370311236 · Teknik Informatika · UAP Machine Learning · Travel**
+### CNN Sederhana dan MobileNetV2 untuk Foto Perjalanan
 
-Jelajah mengelompokkan foto perjalanan ke satu dari enam jenis pemandangan. Pengguna dapat mencoba kedua model pada foto yang sama dan membaca distribusi skor softmax. Model tidak menentukan lokasi geografis.
+**Afzal Raditya Dharma · 202310370311236 · Teknik Informatika · UAP Machine Learning · Tema Travel**
 
-## Demo lokal
+[![Python](https://img.shields.io/badge/Python-3.13-blue)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-orange)](https://pytorch.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.55.0-red)](https://streamlit.io/)
+
+> Aplikasi web untuk mengelompokkan foto perjalanan menjadi Bangunan, Hutan, Gletser, Gunung, Laut, atau Jalan. Pilih CNN sederhana atau MobileNetV2, lalu lihat prediksi dan skor relatif tiap kelas.
+
+---
+
+## 📑 Daftar Isi
+
+- [Gambaran Proyek](#-gambaran-proyek)
+- [Dataset](#-dataset)
+- [Arsitektur Model](#-arsitektur-model)
+- [Perbandingan Performa](#-perbandingan-performa)
+- [Analisis Kesalahan](#-analisis-kesalahan)
+- [Fitur Aplikasi](#-fitur-aplikasi)
+- [Instalasi dan Penggunaan](#-instalasi-dan-penggunaan)
+- [Struktur Proyek](#-struktur-proyek)
+- [Notebook Hasil](#-notebook-hasil)
+- [Keterbatasan](#-keterbatasan)
+
+---
+
+## 🎯 Gambaran Proyek
+
+Jelajah membantu memilah foto perjalanan menurut jenis pemandangan. Proyek membandingkan CNN yang belajar dari awal dengan MobileNetV2 yang memakai bobot ImageNet. Aplikasi menampilkan pratinjau, label prediksi, dan probabilitas softmax enam kelas. Sistem mengenali kategori visual, bukan lokasi atau objek secara rinci.
+
+### Sorotan
+
+- ✅ Dua arsitektur CNN dengan pendekatan pembelajaran berbeda
+- ✅ 17.034 gambar dari enam kelas
+- ✅ Split train-validasi terstratifikasi dan test terpisah
+- ✅ Accuracy, macro F1, classification report, dan confusion matrix
+- ✅ Aplikasi Streamlit untuk unggah JPG, JPEG, dan PNG
+- ✅ Notebook evaluasi untuk masing-masing model
+
+---
+
+### Menjalankan aplikasi lokal
 
 Python 3.13.7, PyTorch 2.6.0+cu124, torchvision 0.21.0+cu124 dan Streamlit 1.55.0 digunakan pada Windows. Dari folder proyek, jalankan perintah PowerShell berikut untuk lingkungan baru.
 
@@ -18,7 +56,7 @@ python -m streamlit run app.py --server.address localhost
 
 Untuk inferensi CPU, lewati baris instalasi CUDA. Buka [Jelajah lokal](http://localhost:8501) saat server aktif. Aplikasi hanya memerlukan kode, dependensi dan dua checkpoint di folder models. Belum ada demo publik.
 
-## Data
+## 📊 Dataset
 
 Unduh [Intel Image Classification](https://huggingface.co/datasets/sfarrukhm/intel-image-classification) jika ingin melatih ulang. Simpan folder kelas di bawah `dataset/data/seg_train` dan `dataset/data/seg_test`. Dataset dan lingkungan virtual dikecualikan dari Git.
 
@@ -32,17 +70,18 @@ Unduh [Intel Image Classification](https://huggingface.co/datasets/sfarrukhm/int
 | street | Jalan | 2382 | 501 |
 | Total | 6 kelas | 14034 | 3000 |
 
-Sebanyak 17.034 JPG digunakan tanpa augmentasi. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
+Sebanyak 17.034 JPG digunakan tanpa augmentasi pada baseline. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
 
-## Eksperimen
+## 🧠 Arsitektur Model dan Training
 
 ```powershell
 python train.py --smoke --batch-size 64
-python train.py --epochs 10 --batch-size 64 --model both
+python train.py --epochs 30 --batch-size 64 --model both
+python compare.py --experiment
 python check_app.py
 ```
 
-Perintah pertama menguji satu batch latih dan validasi tanpa menyimpan bobot. Perintah kedua mengganti hasil eksperimen dan checkpoint di folder models. Gunakan --model cnn atau --model mobilenet untuk satu model. Pelatihan memerlukan beberapa GB RAM untuk cache tensor serta akses internet saat bobot ImageNet belum tersedia. Perintah terakhir menguji antarmuka dengan simulasi unggahan.
+Perintah pertama menguji satu batch latih dan validasi tanpa menyimpan bobot. Perintah kedua menjalankan eksperimen kedua dan mengganti hasil serta checkpoint di folder eksperimen_2. Perintah ketiga memeriksa hasil eksperimen kedua. Untuk mereproduksi baseline gunakan train.py dari commit c7296a60 dengan --epochs 10 --batch-size 64 di direktori terpisah. Gunakan --model cnn atau --model mobilenet untuk satu model. Pelatihan memerlukan beberapa GB RAM untuk cache tensor serta akses internet saat bobot ImageNet belum tersedia. Perintah terakhir menguji antarmuka dengan simulasi unggahan.
 
 Semua gambar RGB diubah menjadi 160 × 160 piksel, diskalakan ke [0, 1] dan dinormalisasi dengan rerata ImageNet (0,485, 0,456, 0,406) serta simpangan baku (0,229, 0,224, 0,225). Fungsi yang sama di scenery.py dipakai untuk pelatihan, evaluasi dan aplikasi.
 
@@ -51,7 +90,7 @@ Semua gambar RGB diubah menjadi 160 × 160 piksel, diskalakan ke [0, 1] dan dino
 
 Keduanya memakai cross-entropy dan mixed precision di RTX 4050 saat pelatihan. Validasi dan pengujian memakai mode evaluasi. Checkpoint menyimpan bobot, urutan kelas dan epoch dengan loss validasi terendah. Seed membantu pengulangan, tetapi hasil GPU dapat sedikit bervariasi.
 
-## Hasil pada 3.000 foto uji
+## 📈 Perbandingan Performa
 
 | Model | Epoch terpilih | Benar | Accuracy | Macro F1 | Latih + validasi (s) | Uji (s) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -75,4 +114,71 @@ Waktu latih mencakup validasi tiap epoch. CNN mengisi cache RAM yang kemudian di
 
 Jalankan `python compare.py` setelah kedua eksperimen selesai untuk memeriksa epoch terpilih, urutan kelas, jumlah foto dan konsistensi [metrik](results/metrics.json) terhadap matriks, lalu membuat kembali grafik perbandingan. Urutan baris dan kolom CSV mengikuti tabel data di atas.
 
-Lihat [panduan demo dan isian spreadsheet](DEMO.md).
+### Analisis per kelas dan kesalahan
+
+Pada MobileNetV2 eksperimen kedua, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedangkan **Gletser** terendah (88,62%). Kesalahan paling menonjol adalah 51 foto gletser diprediksi sebagai gunung. Sebaliknya, 45 foto gunung diklasifikasikan sebagai gletser. Pola ini konsisten dengan kemiripan visual lanskap bersalju. Lihat confusion matrix untuk rincian semua kelas.
+
+![Confusion matrix baseline](results/perbandingan.png)
+
+### Ringkasan konfigurasi eksperimen kedua
+
+| Model | Accuracy | Macro F1 | Epoch checkpoint |
+|---|---:|---:|---:|
+| CNN Sederhana | 86,97% | 87,16% | 27 |
+| MobileNetV2 | **93,30%** | **93,44%** | 3 |
+
+MobileNetV2 memberi hasil test terbaik pada eksperimen kedua. Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
+
+[Detail eksperimen kedua](eksperimen_2/results/metrics.json) · [Grafik perbandingan eksperimen kedua](eksperimen_2/results/perbandingan.png)
+
+---
+
+## 🎨 Fitur Aplikasi
+
+- Unggah gambar JPG, JPEG, atau PNG
+- Pratinjau gambar sebelum prediksi
+- Beralih antara CNN Sederhana dan MobileNetV2
+- Lihat kelas prediksi dan skor confidence
+- Bandingkan skor keenam kelas
+
+Aplikasi saat ini dijalankan lokal. Demo publik belum diterbitkan.
+
+## 🚀 Instalasi dan Penggunaan
+
+
+
+
+## 📁 Struktur Proyek
+
+```text
+UAP/
+├── app.py
+├── train.py
+├── scenery.py
+├── dataset/data/seg_train/ dan seg_test/
+├── models/                 checkpoint baseline
+├── results/                hasil baseline
+├── eksperimen_2/
+│   ├── models/             checkpoint eksperimen kedua
+│   ├── results/            metrik, grafik, laporan, confusion matrix
+│   ├── kode_bobot/         metadata bobot dan panduan
+│   └── notebooks/          notebook evaluasi per model
+├── check_app.py
+├── compare.py
+├── requirements.txt
+└── README.md
+```
+
+## 📓 Notebook Hasil
+
+- [Evaluasi CNN Sederhana](eksperimen_2/notebooks/hasil_cnn.ipynb)
+- [Evaluasi MobileNetV2](eksperimen_2/notebooks/hasil_mobilenet.ipynb)
+- [Panduan demo dan latihan tanya jawab](DEMO.md)
+
+## ⚠️ Keterbatasan
+
+Dataset test berasal dari sumber yang sama dengan data training. Hasil ini mengukur generalisasi pada test set tersebut, bukan pada seluruh jenis foto perjalanan. Model selalu memilih satu dari enam kelas, sehingga gambar di luar kategori tetap mendapat label. Skor softmax adalah keyakinan relatif dan belum dikalibrasi.
+
+## 🛠️ Teknologi
+
+Python, PyTorch, torchvision, scikit-learn, Pillow, Matplotlib, Jupyter, dan Streamlit.
