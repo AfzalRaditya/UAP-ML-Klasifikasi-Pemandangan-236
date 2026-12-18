@@ -8,13 +8,14 @@ import numpy as np
 import torch
 
 
-root = Path('results')
+base = Path('.')
+root = base / 'results'
 metrics = json.loads((root / 'metrics.json').read_text())
 labels = ['Bangunan', 'Hutan', 'Gletser', 'Gunung', 'Laut', 'Jalan']
 fig, axes = plt.subplots(1, 2, figsize=(13, 6), layout='constrained')
 for ax, name, title in zip(axes, ['cnn', 'mobilenet'], ['CNN Sederhana', 'MobileNetV2']):
     data = metrics[name]
-    state = torch.load(f'models/{name}.pt', map_location='cpu', weights_only=True)
+    state = torch.load(base / f'models/{name}.pt', map_location='cpu', weights_only=True)
     assert state['classes'] == ['buildings', 'forest', 'glacier', 'mountain', 'sea', 'street']
     history = np.loadtxt(root / f'{name}_history.csv', delimiter=',', skiprows=1, ndmin=2)
     assert state['epoch'] == data['epoch'] == history[:, 3].argmin() + 1

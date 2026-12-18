@@ -1,16 +1,16 @@
 {
   "cnn": {
-    "accuracy": 0.8423333333333334,
-    "macro_f1": 0.8446083921333414,
-    "test_seconds": 24.34302839999873,
-    "train_seconds": 160.96661419999998,
-    "epoch": 10
+    "accuracy": 0.8696666666666667,
+    "macro_f1": 0.8715838207371944,
+    "test_seconds": 6.157644299999447,
+    "train_seconds": 226.6417231,
+    "epoch": 27
   },
   "mobilenet": {
-    "accuracy": 0.9303333333333333,
-    "macro_f1": 0.9319604935111867,
-    "test_seconds": 5.457802299999457,
-    "train_seconds": 138.5074101,
+    "accuracy": 0.933,
+    "macro_f1": 0.9344176893742625,
+    "test_seconds": 5.261107700000139,
+    "train_seconds": 577.2156114000001,
     "epoch": 3
   }
 }

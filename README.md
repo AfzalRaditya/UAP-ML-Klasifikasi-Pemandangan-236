@@ -70,18 +70,18 @@ Unduh [Intel Image Classification](https://huggingface.co/datasets/sfarrukhm/int
 | street | Jalan | 2382 | 501 |
 | Total | 6 kelas | 14034 | 3000 |
 
-Sebanyak 17.034 JPG digunakan tanpa augmentasi pada baseline. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
+Sebanyak 17.034 JPG digunakan tanpa augmentasi pada eksperimen utama. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
 
 ## 🧠 Arsitektur Model dan Training
 
 ```powershell
 python train.py --smoke --batch-size 64
 python train.py --epochs 30 --batch-size 64 --model both
-python compare.py --experiment
+python compare.py
 python check_app.py
 ```
 
-Perintah pertama menguji satu batch latih dan validasi tanpa menyimpan bobot. Perintah kedua menjalankan eksperimen kedua dan mengganti hasil serta checkpoint di folder eksperimen_2. Perintah ketiga memeriksa hasil eksperimen kedua. Untuk mereproduksi baseline gunakan train.py dari commit c7296a60 dengan --epochs 10 --batch-size 64 di direktori terpisah. Gunakan --model cnn atau --model mobilenet untuk satu model. Pelatihan memerlukan beberapa GB RAM untuk cache tensor serta akses internet saat bobot ImageNet belum tersedia. Perintah terakhir menguji antarmuka dengan simulasi unggahan.
+Perintah pertama menguji satu batch tanpa menyimpan bobot. Perintah kedua menjalankan training utama dan menulis checkpoint serta metrik ke folder models dan results. Perintah ketiga memeriksa konsistensi hasil. Gunakan --model cnn atau --model mobilenet untuk melatih satu model. Pelatihan memerlukan beberapa GB RAM serta akses internet jika bobot ImageNet belum tersedia. Perintah terakhir menguji antarmuka dengan simulasi unggahan.
 
 Semua gambar RGB diubah menjadi 160 × 160 piksel, diskalakan ke [0, 1] dan dinormalisasi dengan rerata ImageNet (0,485, 0,456, 0,406) serta simpangan baku (0,229, 0,224, 0,225). Fungsi yang sama di scenery.py dipakai untuk pelatihan, evaluasi dan aplikasi.
 
@@ -116,20 +116,20 @@ Jalankan `python compare.py` setelah kedua eksperimen selesai untuk memeriksa ep
 
 ### Analisis per kelas dan kesalahan
 
-Pada MobileNetV2 eksperimen kedua, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedangkan **Gletser** terendah (88,62%). Kesalahan paling menonjol adalah 51 foto gletser diprediksi sebagai gunung. Sebaliknya, 45 foto gunung diklasifikasikan sebagai gletser. Pola ini konsisten dengan kemiripan visual lanskap bersalju. Lihat confusion matrix untuk rincian semua kelas.
+Pada MobileNetV2 eksperimen utama, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedangkan **Gletser** terendah (88,62%). Kesalahan paling menonjol adalah 51 foto gletser diprediksi sebagai gunung. Sebaliknya, 45 foto gunung diklasifikasikan sebagai gletser. Pola ini konsisten dengan kemiripan visual lanskap bersalju. Lihat confusion matrix untuk rincian semua kelas.
 
-![Confusion matrix baseline](results/perbandingan.png)
+![Confusion matrix eksperimen utama](results/perbandingan.png)
 
-### Ringkasan konfigurasi eksperimen kedua
+### Ringkasan konfigurasi eksperimen utama
 
 | Model | Accuracy | Macro F1 | Epoch checkpoint |
 |---|---:|---:|---:|
 | CNN Sederhana | 86,97% | 87,16% | 27 |
 | MobileNetV2 | **93,30%** | **93,44%** | 3 |
 
-MobileNetV2 memberi hasil test terbaik pada eksperimen kedua. Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
+MobileNetV2 memberi hasil test terbaik pada eksperimen utama. Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
 
-[Detail eksperimen kedua](eksperimen_2/results/metrics.json) · [Grafik perbandingan eksperimen kedua](eksperimen_2/results/perbandingan.png)
+[Detail eksperimen utama](results/metrics.json) · [Grafik perbandingan eksperimen utama](results/perbandingan.png)
 
 ---
 
@@ -145,7 +145,7 @@ Aplikasi saat ini dijalankan lokal. Demo publik belum diterbitkan.
 
 ## 🚀 Instalasi dan Penggunaan
 
-
+Setelah instalasi, jalankan `python -m streamlit run app.py --server.address localhost`. Untuk mengevaluasi notebook, buka salah satu berkas di folder `notebooks/` dengan Jupyter dari direktori proyek.
 
 
 ## 📁 Struktur Proyek
@@ -156,13 +156,10 @@ UAP/
 ├── train.py
 ├── scenery.py
 ├── dataset/data/seg_train/ dan seg_test/
-├── models/                 checkpoint baseline
-├── results/                hasil baseline
-├── eksperimen_2/
-│   ├── models/             checkpoint eksperimen kedua
-│   ├── results/            metrik, grafik, laporan, confusion matrix
-│   ├── kode_bobot/         metadata bobot dan panduan
-│   └── notebooks/          notebook evaluasi per model
+├── models/                 checkpoint eksperimen utama
+├── results/                metrik, grafik, laporan, confusion matrix
+├── notebooks/              evaluasi masing-masing model
+├── model_info/             metadata bobot dan panduan
 ├── check_app.py
 ├── compare.py
 ├── requirements.txt
@@ -171,8 +168,8 @@ UAP/
 
 ## 📓 Notebook Hasil
 
-- [Evaluasi CNN Sederhana](eksperimen_2/notebooks/hasil_cnn.ipynb)
-- [Evaluasi MobileNetV2](eksperimen_2/notebooks/hasil_mobilenet.ipynb)
+- [Evaluasi CNN Sederhana](notebooks/hasil_cnn.ipynb)
+- [Evaluasi MobileNetV2](notebooks/hasil_mobilenet.ipynb)
 - [Panduan demo dan latihan tanya jawab](DEMO.md)
 
 ## ⚠️ Keterbatasan
