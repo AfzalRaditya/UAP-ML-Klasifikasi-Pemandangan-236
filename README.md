@@ -70,7 +70,7 @@ Unduh [Intel Image Classification](https://huggingface.co/datasets/sfarrukhm/int
 | street | Jalan | 2382 | 501 |
 | Total | 6 kelas | 14034 | 3000 |
 
-Sebanyak 17.034 JPG digunakan tanpa augmentasi pada eksperimen utama. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
+Sebanyak 17.034 JPG digunakan tanpa augmentasi . Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
 
 ## 🧠 Arsitektur Model dan Training
 
@@ -116,20 +116,20 @@ Jalankan `python compare.py` setelah kedua eksperimen selesai untuk memeriksa ep
 
 ### Analisis per kelas dan kesalahan
 
-Pada MobileNetV2 eksperimen utama, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedangkan **Gletser** terendah (88,62%). Kesalahan paling menonjol adalah 51 foto gletser diprediksi sebagai gunung. Sebaliknya, 45 foto gunung diklasifikasikan sebagai gletser. Pola ini konsisten dengan kemiripan visual lanskap bersalju. Lihat confusion matrix untuk rincian semua kelas.
+Pada MobileNetV2 proyek, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedangkan **Gletser** terendah (88,62%). Kesalahan paling menonjol adalah 51 foto gletser diprediksi sebagai gunung. Sebaliknya, 45 foto gunung diklasifikasikan sebagai gletser. Pola ini konsisten dengan kemiripan visual lanskap bersalju. Lihat confusion matrix untuk rincian semua kelas.
 
-![Confusion matrix eksperimen utama](results/perbandingan.png)
+![Confusion matrix proyek](results/perbandingan.png)
 
-### Ringkasan konfigurasi eksperimen utama
+### Ringkasan konfigurasi proyek
 
 | Model | Accuracy | Macro F1 | Epoch checkpoint |
 |---|---:|---:|---:|
 | CNN Sederhana | 86,97% | 87,16% | 27 |
 | MobileNetV2 | **93,30%** | **93,44%** | 3 |
 
-MobileNetV2 memberi hasil test terbaik pada eksperimen utama. Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
+MobileNetV2 memberi hasil test terbaik . Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
 
-[Detail eksperimen utama](results/metrics.json) · [Grafik perbandingan eksperimen utama](results/perbandingan.png)
+[Detail proyek](results/metrics.json) · [Grafik perbandingan proyek](results/perbandingan.png)
 
 ---
 
@@ -156,7 +156,7 @@ UAP/
 ├── train.py
 ├── scenery.py
 ├── dataset/data/seg_train/ dan seg_test/
-├── models/                 checkpoint eksperimen utama
+├── models/                 checkpoint proyek
 ├── results/                metrik, grafik, laporan, confusion matrix
 ├── notebooks/              evaluasi masing-masing model
 ├── model_info/             metadata bobot dan panduan

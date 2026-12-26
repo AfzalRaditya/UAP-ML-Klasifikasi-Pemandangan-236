@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parent
 LABELS = dict(buildings='Bangunan', forest='Hutan', glacier='Gletser',
               mountain='Gunung', sea='Laut', street='Jalan')
 MODELS = {'MobileNetV2': 'mobilenet', 'CNN Sederhana': 'cnn'}
+MODEL_NOTES = {
+    'MobileNetV2': 'Model transfer learning dengan bobot awal ImageNet. Hasil uji proyek 93,30%.',
+    'CNN Sederhana': 'Model konvolusi yang dilatih dari awal sebagai pembanding. Hasil uji proyek 86,97%.'
+}
 
 
 @st.cache_resource
@@ -31,39 +35,47 @@ def predict(image, path):
 
 def main():
     st.set_page_config(page_title='Jelajah | Foto perjalanan', page_icon='🏔️', layout='wide')
-    st.caption('JELAJAH    /    TRAVEL LAB     •     01 — 06')
-    st.title('Ke mana fotomu membawamu?')
-    st.write('Kenali pemandangan dari satu foto perjalanan. Ganti model untuk membandingkan hasilnya.')
-    left, right = st.columns([1.1, 1], gap='large')
+    st.caption('JELAJAH  /  ASISTEN KATEGORI FOTO PERJALANAN')
+    st.title('Temukan jenis pemandangan di fotomu')
+    st.write('Unggah satu foto perjalanan untuk mendapatkan kategori yang paling sesuai dan melihat kelas lain yang mungkin cocok.')
+    with st.container(border=True):
+        model_name = st.radio('Pilih model', list(MODELS), horizontal=True, index=0)
+        st.caption(MODEL_NOTES[model_name])
+        upload = st.file_uploader('Pilih foto dari perangkat', type=['jpg', 'jpeg', 'png'], help='Format JPEG atau PNG, maksimal 24 megapiksel.')
+    left, right = st.columns([1.05, 0.95], gap='large')
     with left:
-        upload = st.file_uploader('Foto perjalanan', type=['jpg', 'jpeg', 'png'])
-        if upload is not None:
-            try:
-                with Image.open(upload) as source:
-                    if source.format not in ('JPEG', 'PNG') or source.width * source.height > 24000000:
-                        raise ValueError
-                    image = ImageOps.exif_transpose(source).convert('RGB')
-            except (OSError, ValueError, Image.DecompressionBombError, SyntaxError):
-                st.error('Gunakan foto JPEG atau PNG yang valid hingga 24 megapiksel.')
-                return
-            st.image(image, width='stretch')
-    with right:
-        selected = st.radio('Model prediksi', list(MODELS), horizontal=True)
-        path = ROOT / 'models' / (MODELS[selected] + '.pt')
-        if not path.exists():
-            st.info('Checkpoint model ini belum tersedia.')
-            return
         if upload is None:
-            st.subheader('Enam jenis pemandangan')
+            st.subheader('Mulai dari sebuah foto')
+            st.write('Foto alam atau perkotaan akan memberi hasil terbaik. Pastikan pemandangan utama terlihat jelas.')
+            st.markdown('**Kategori yang dikenali**')
             st.write(' · '.join(LABELS.values()))
-            st.caption('Unggah foto untuk melihat prediksi dan probabilitas setiap kelas.')
+            st.info('Model selalu memilih satu dari enam kategori ini. Foto di luar kategori dapat tetap memperoleh prediksi.')
+            return
+        try:
+            with Image.open(upload) as source:
+                if source.format not in ('JPEG', 'PNG') or source.width * source.height > 24000000:
+                    raise ValueError
+                image = ImageOps.exif_transpose(source).convert('RGB')
+        except (OSError, ValueError, Image.DecompressionBombError, SyntaxError):
+            st.error('File tidak dapat dibaca sebagai JPG atau PNG yang valid hingga 24 megapiksel.')
+            return
+        st.image(image, caption=f'Foto siap dianalisis · {image.width} × {image.height} piksel', width='stretch')
+    with right:
+        path = ROOT / 'models' / f"{MODELS[model_name]}.pt"
+        if not path.exists():
+            st.error('Checkpoint model belum tersedia. Periksa folder models.')
             return
         scores = predict(image, path)
         score, label = scores[0]
-        st.metric('Prediksi utama', f'{LABELS[label]} · {score:.1%}')
-        for value, key in scores:
-            st.progress(value, text=f'{LABELS[key]}  ·  {value:.2%}')
-        st.caption('Skor softmax menunjukkan keyakinan relatif model. Foto di luar enam kategori tetap mendapat prediksi.')
+        st.subheader('Hasil analisis')
+        st.metric('Kategori paling sesuai', LABELS[label], f'Skor model {score:.1%}')
+        st.caption('Kelas alternatif')
+        for value, key in scores[1:]:
+            st.progress(value, text=f'{LABELS[key]} · {value:.1%}')
+        st.caption('Skor menunjukkan keyakinan relatif antar-enam kelas. Skor ini belum dikalibrasi dan bukan jaminan kebenaran.')
+        st.divider()
+        st.markdown('**Tentang hasil**')
+        st.write('Model membandingkan pola visual foto dengan enam kategori dataset. Pencahayaan, cuaca, objek yang bertumpuk, atau pemandangan di luar kategori dapat memengaruhi prediksi.')
 
 
 if __name__ == '__main__':

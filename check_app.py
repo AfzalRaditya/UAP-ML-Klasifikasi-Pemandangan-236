@@ -27,7 +27,7 @@ def check():
                 page.radio[0].set_value(name).run()
                 assert not page.exception and len(page.metric) == 1
                 bars = page.get('progress')
-                assert len(bars) == 6
+                assert len(bars) == 5
                 print(name, fmt, page.metric[0].value)
 
 
