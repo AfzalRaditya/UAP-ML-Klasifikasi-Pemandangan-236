@@ -125,6 +125,19 @@ def decode_pasted_image(payload):
 
 def main():
     st.set_page_config(page_title='Dashboard Identifikasi Perjalanan', page_icon='🌿', layout='wide')
+    st.session_state.setdefault('upload_key_version', 0)
+    query_sample = st.query_params.get('sample')
+    if query_sample in SAMPLE_FILES:
+        st.session_state['sample_key'] = query_sample
+        st.session_state['active_photo_source'] = 'sample'
+        st.session_state.pop('pasted_screenshot', None)
+        st.session_state['upload_key_version'] += 1
+        st.query_params.clear()
+    elif 'active_photo_source' not in st.session_state:
+        if 'pasted_screenshot' in st.session_state:
+            st.session_state['active_photo_source'] = 'paste'
+        elif st.session_state.get('sample_key') in SAMPLE_FILES:
+            st.session_state['active_photo_source'] = 'sample'
     st.markdown('''<style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
     .stApp{background:#f7f6f1;color:#183c35} h1,h2,h3{font-family:'Playfair Display',Georgia,serif!important;color:#183c35}
@@ -176,10 +189,6 @@ def main():
     </section>''', unsafe_allow_html=True)
     st.markdown('''<div class="section-heading"><span class="section-number">01</span><div><h2>Pilih contoh foto</h2><p>Pilih foto untuk langsung melihat hasil kedua model.</p></div></div>''', unsafe_allow_html=True)
     with st.container(key='category_gallery'):
-        query_sample = st.query_params.get('sample')
-        if query_sample in SAMPLE_FILES:
-            st.session_state['sample_key'] = query_sample
-            st.session_state.pop('pasted_screenshot', None)
         gallery_html = ['<div class="sample-gallery" role="list" aria-label="Contoh foto pemandangan. Geser ke samping atau gunakan roda mouse untuk melihat semua kategori" tabindex="0">']
         for key in LABELS:
             sample_path = ROOT / 'assets' / 'examples' / SAMPLE_FILES[key]
@@ -203,8 +212,13 @@ def main():
         </script>''')
         st.html(''.join(gallery_html), unsafe_allow_javascript=True)
     st.markdown('''<div class="section-heading"><span class="section-number">02</span><div><h2>Masukkan foto sendiri</h2><p>Upload dari komputer atau screenshot</p></div></div>''', unsafe_allow_html=True)
-    upload_key = st.session_state.setdefault('upload_key_version', 0)
+    upload_key = st.session_state['upload_key_version']
     upload = st.file_uploader('Upload foto JPG, JPEG, atau PNG', type=['jpg','jpeg','png'], key=f'photo_upload_{upload_key}', help='Ukuran maksimal 24 megapiksel. Gunakan foto dengan pemandangan utama yang terlihat jelas.')
+    if upload is not None:
+        st.session_state['active_photo_source'] = 'upload'
+        st.session_state.pop('sample_key', None)
+        st.session_state.pop('pasted_screenshot', None)
+        st.query_params.clear()
     pasted_payload = paste_screenshot_component(
         has_pasted='pasted_screenshot' in st.session_state,
         key='paste_screenshot_capture',
@@ -213,20 +227,28 @@ def main():
         if pasted_payload.get('action') == 'clear':
             st.session_state.pop('pasted_screenshot', None)
             st.session_state['pasted_screenshot_id'] = pasted_payload.get('id')
+            if upload is None:
+                st.session_state.pop('active_photo_source', None)
         elif pasted_payload.get('id') != st.session_state.get('pasted_screenshot_id'):
             pasted_image, pasted_name, paste_error = decode_pasted_image(pasted_payload)
             st.session_state['pasted_screenshot_id'] = pasted_payload.get('id')
             if paste_error:
-                st.session_state.pop('pasted_screenshot', None)
                 st.error(paste_error)
             else:
                 st.session_state['pasted_screenshot'] = (pasted_image, pasted_name)
+                st.session_state['active_photo_source'] = 'paste'
+                st.session_state.pop('sample_key', None)
+                st.query_params.clear()
+                if upload is not None:
+                    st.session_state['upload_key_version'] += 1
+                    st.rerun()
     if 'pasted_screenshot' in st.session_state:
         st.caption(f"Screenshot siap dianalisis: {st.session_state['pasted_screenshot'][1]}")
     st.caption('Privasi: foto diproses untuk menghasilkan prediksi dan tidak disimpan dashboard')
     if st.button('Pilih foto lain', disabled=upload is None and st.session_state.get('sample_key') is None and 'pasted_screenshot' not in st.session_state):
         st.session_state.pop('sample_key', None)
         st.session_state.pop('pasted_screenshot', None)
+        st.session_state.pop('active_photo_source', None)
         if isinstance(pasted_payload, dict):
             st.session_state['pasted_screenshot_id'] = pasted_payload.get('id')
         st.session_state['upload_key_version'] += 1
@@ -235,7 +257,8 @@ def main():
     image = None
     source_label = ''
     pasted_screenshot = st.session_state.get('pasted_screenshot')
-    if upload is not None:
+    active_source = st.session_state.get('active_photo_source')
+    if active_source == 'upload' and upload is not None:
         try:
             with Image.open(upload) as source:
                 if source.format not in ('JPEG','PNG') or source.width * source.height > 24000000:
@@ -245,9 +268,9 @@ def main():
         except (OSError, ValueError, Image.DecompressionBombError, SyntaxError):
             st.error('File belum dapat dibaca. Pilih JPG atau PNG yang valid dengan ukuran maksimum 24 megapiksel.')
             return
-    elif pasted_screenshot is not None:
+    elif active_source == 'paste' and pasted_screenshot is not None:
         image, source_label = pasted_screenshot
-    elif st.session_state.get('sample_key'):
+    elif active_source == 'sample' and st.session_state.get('sample_key'):
         key = st.session_state['sample_key']
         source_label = f'Contoh {LABELS[key]}'
         image = Image.open(ROOT / 'assets' / 'examples' / SAMPLE_FILES[key]).convert('RGB')

@@ -14,6 +14,8 @@ assert not result_page.exception
 assert len(result_page.metric) == 2
 assert len(result_page.get('progress')) == 4
 assert any('sepakat' in item.value or 'berbeda' in item.value for item in list(result_page.success) + list(result_page.warning))
+result_page.button[0].click().run()
+assert not result_page.exception and len(result_page.metric) == 0
 for key, filename in SAMPLE_FILES.items():
     path = Path('assets/examples') / filename
     assert path.exists()
