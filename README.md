@@ -165,7 +165,7 @@ UAP/
 ├── model_info/             metadata bobot dan panduan
 ├── check_app.py
 ├── compare.py
-├── DEMO.md                 panduan demo dan latihan tanya jawab
+├── DEMO.md                 panduan demo
 ├── requirements.txt
 └── README.md
 ```
