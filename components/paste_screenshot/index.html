@@ -19,13 +19,14 @@
       white-space: nowrap;
     }
     button:hover { background: #e4edf1; }
+    button[hidden] { display: none; }
     button:focus-visible { outline: 3px solid #173f76; outline-offset: 2px; }
   </style>
 </head>
 <body>
   <div class="paste-box" role="group" aria-label="Tempel tangkapan layar" tabindex="0">
     <p class="paste-message">Upload Screen Shot</p>
-    <button id="clear-paste" type="button" aria-label="Hapus foto screenshot yang ditempel">Hapus foto tempel</button>
+    <button id="clear-paste" type="button" aria-label="Hapus foto screenshot yang ditempel" hidden>Hapus foto tempel</button>
   </div>
   <script>
     (() => {
@@ -44,11 +45,14 @@
 
         event.preventDefault();
         const reader = new FileReader();
-        reader.onload = () => sendValue({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          name: file.name || (file.type === 'image/png' ? 'screenshot.png' : 'screenshot.jpg'),
-          data_url: reader.result
-        });
+        reader.onload = () => {
+          document.getElementById('clear-paste').hidden = false;
+          sendValue({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            name: file.name || (file.type === 'image/png' ? 'screenshot.png' : 'screenshot.jpg'),
+            data_url: reader.result
+          });
+        };
         reader.readAsDataURL(file);
       };
 
@@ -63,7 +67,13 @@
       }
 
       document.getElementById('clear-paste').addEventListener('click', () => {
+        document.getElementById('clear-paste').hidden = true;
         sendValue({ action: 'clear', id: `${Date.now()}-clear` });
+      });
+
+      window.addEventListener('message', (event) => {
+        if (event.data?.type !== 'streamlit:render') return;
+        document.getElementById('clear-paste').hidden = !Boolean(event.data.args?.has_pasted);
       });
 
       window.parent.postMessage({

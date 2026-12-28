@@ -58,5 +58,8 @@ pasted_image, pasted_name, paste_error = decode_pasted_image({'name': 'capture.p
 assert pasted_image is not None and pasted_image.size == (12, 8)
 assert pasted_name == 'capture.png' and paste_error is None
 assert decode_pasted_image({'name': 'bad.png', 'data_url': 'data:image/png;base64,broken'})[0] is None
-assert (Path('components/paste_screenshot/index.html')).exists()
+paste_component = Path('components/paste_screenshot/index.html').read_text(encoding='utf-8')
+assert 'id="clear-paste"' in paste_component and ' hidden>' in paste_component
+assert "event.data.args?.has_pasted" in paste_component
+assert "clear-paste').hidden = false" in paste_component
 print('Prediksi, ringkasan, galeri, CSV, screenshot, dan akses keyboard teruji')
