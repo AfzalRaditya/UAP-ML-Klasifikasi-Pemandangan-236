@@ -8,7 +8,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-orange)](https://pytorch.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.55.0-red)](https://streamlit.io/)
 
-> Aplikasi web untuk mengelompokkan foto perjalanan menjadi Bangunan, Hutan, Gletser, Gunung, Laut, atau Jalan. Pilih CNN sederhana atau MobileNetV2, lalu lihat prediksi dan skor relatif tiap kelas.
+> Aplikasi web untuk mengelompokkan foto perjalanan menjadi Bangunan, Hutan, Gletser, Gunung, Laut, atau Jalan. Aplikasi membandingkan prediksi CNN Sederhana dan MobileNetV2 pada foto yang sama.
 
 ---
 
@@ -29,15 +29,18 @@
 
 ## 🎯 Gambaran Proyek
 
-Jelajah membantu memilah foto perjalanan menurut jenis pemandangan. Proyek membandingkan CNN yang belajar dari awal dengan MobileNetV2 yang memakai bobot ImageNet. Aplikasi menampilkan pratinjau, label prediksi, dan probabilitas softmax enam kelas. Sistem mengenali kategori visual, bukan lokasi atau objek secara rinci.
+Jelajah membantu memilah foto perjalanan menurut jenis pemandangan. Proyek membandingkan CNN yang belajar dari awal dengan MobileNetV2 yang memakai bobot ImageNet. Aplikasi menampilkan pratinjau dan skor softmax relatif untuk enam kelas. Sistem mengenali kategori visual, bukan lokasi atau objek secara rinci.
 
 ### Sorotan
 
 - ✅ Dua arsitektur CNN dengan pendekatan pembelajaran berbeda
 - ✅ 17.034 gambar dari enam kelas
 - ✅ Split train-validasi terstratifikasi dan test terpisah
-- ✅ Accuracy, macro F1, classification report, dan confusion matrix
-- ✅ Aplikasi Streamlit untuk unggah JPG, JPEG, dan PNG
+- ✅ Accuracy, macro F1, classification report, dan confusion matrix dari 3.000 foto test
+- ✅ Galeri enam foto contoh yang dapat dipilih langsung
+- ✅ Upload JPG, JPEG, atau PNG, serta tempel screenshot dari clipboard
+- ✅ Perbandingan dua model, dua kandidat teratas, dan penjelasan selisih skor
+- ✅ Detail foto, riwayat sesi, dan unduh ringkasan hasil sebagai CSV
 - ✅ Notebook evaluasi untuk masing-masing model
 
 ---
@@ -54,7 +57,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py --server.address localhost
 ```
 
-Untuk inferensi CPU, lewati baris instalasi CUDA. Buka [Jelajah lokal](http://localhost:8501) saat server aktif. Aplikasi hanya memerlukan kode, dependensi dan dua checkpoint di folder models. Belum ada demo publik.
+Untuk inferensi CPU, lewati baris instalasi CUDA. Buka [Jelajah lokal](http://localhost:8501) saat server aktif. Aplikasi memerlukan kode, dependensi, dua checkpoint di folder `models/`, serta foto contoh di `assets/examples/`. Demo publik belum diterbitkan.
 
 ## 📊 Dataset
 
@@ -70,7 +73,7 @@ Unduh [Intel Image Classification](https://huggingface.co/datasets/sfarrukhm/int
 | street | Jalan | 2382 | 501 |
 | Total | 6 kelas | 14034 | 3000 |
 
-Sebanyak 17.034 JPG digunakan tanpa augmentasi . Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
+Sebanyak 17.034 JPG digunakan tanpa augmentasi. Stratified split dengan seed 42 membagi data train asli menjadi 11.227 foto latih dan 2.807 validasi dengan proporsi kelas terjaga. Kedua model memakai indeks dan urutan batch yang sama. Test bawaan dipakai sesudah pemilihan checkpoint.
 
 ## 🧠 Arsitektur Model dan Training
 
@@ -81,7 +84,7 @@ python compare.py
 python check_app.py
 ```
 
-Perintah pertama menguji satu batch tanpa menyimpan bobot. Perintah kedua menjalankan training utama dan menulis checkpoint serta metrik ke folder models dan results. Perintah ketiga memeriksa konsistensi hasil. Gunakan --model cnn atau --model mobilenet untuk melatih satu model. Pelatihan memerlukan beberapa GB RAM serta akses internet jika bobot ImageNet belum tersedia. Perintah terakhir menguji antarmuka dengan simulasi unggahan.
+Perintah pertama menguji satu batch tanpa menyimpan bobot. Perintah kedua menjalankan training utama dan menulis checkpoint serta metrik ke folder models dan results. Perintah ketiga memeriksa konsistensi hasil. Gunakan `--model cnn` atau `--model mobilenet` untuk melatih satu model. Pelatihan memerlukan beberapa GB RAM serta akses internet jika bobot ImageNet belum tersedia. `python check_app.py` memeriksa galeri, prediksi model, ringkasan perbandingan, CSV, dan validasi gambar tempel.
 
 Semua gambar RGB diubah menjadi 160 × 160 piksel, diskalakan ke [0, 1] dan dinormalisasi dengan rerata ImageNet (0,485, 0,456, 0,406) serta simpangan baku (0,229, 0,224, 0,225). Fungsi yang sama di scenery.py dipakai untuk pelatihan, evaluasi dan aplikasi.
 
@@ -92,18 +95,18 @@ Keduanya memakai cross-entropy dan mixed precision di RTX 4050 saat pelatihan. V
 
 ## 📈 Perbandingan Performa
 
-| Model | Epoch terpilih | Benar | Accuracy | Macro F1 | Latih + validasi (s) | Uji (s) |
+| Model | Epoch checkpoint | Benar | Accuracy | Macro F1 | Training (s) | Uji (s) |
 |---|---:|---:|---:|---:|---:|---:|
-| CNN sederhana | 10 | 2527 | 84,23% | 84,46% | 160,97 | 24,34 |
-| MobileNetV2 | 3 | 2791 | 93,03% | 93,20% | 138,51 | 5,46 |
+| CNN Sederhana | 27 | 2609 | 86,97% | 87,16% | 226,64 | 6,16 |
+| MobileNetV2 | 3 | 2799 | 93,30% | 93,44% | 577,22 | 5,26 |
 
-**MobileNetV2 menjadi pilihan awal aplikasi.** Model ini menjawab 264 foto lebih banyak dengan benar, unggul 8,80 poin persentase accuracy dan 8,74 poin macro F1. F1 meningkat di semua kelas. Karena inisialisasi, arsitektur dan laju belajar berbeda, hasil satu percobaan ini belum mengisolasi pengaruh pretraining.
+**MobileNetV2 memberi hasil test lebih tinggi pada eksperimen ini.** Model ini menjawab 190 foto lebih banyak dengan benar, unggul 6,33 poin persentase accuracy dan 6,28 poin macro F1. Karena inisialisasi, arsitektur, dan laju belajar berbeda, satu percobaan ini belum mengisolasi pengaruh pretraining.
 
-CNN mencapai loss validasi 0,4933 pada epoch 10. Pada MobileNetV2, loss latih turun dari 0,1276 pada epoch 3 ke 0,0134 pada epoch 10, sementara loss validasi naik dari 0,2041 ke 0,3175. Pola ini menunjukkan overfitting. Accuracy validasi epoch 4 (93,52%) sedikit lebih tinggi daripada epoch 3 (93,20%), tetapi aturan pemilihan berdasarkan loss mempertahankan epoch 3.
+CNN mencapai checkpoint pada epoch 27. Untuk MobileNetV2, checkpoint dipilih pada epoch 3 berdasarkan loss validasi terendah sebesar 0,1973. Setelah itu loss latih terus turun, sedangkan loss validasi memburuk pada beberapa epoch berikutnya. Pola tersebut menunjukkan overfitting selama training lanjutan. Checkpoint terbaik tetap ditentukan dari validasi, bukan dari test.
 
 ![Matriks kebingungan kedua model](results/perbandingan.png)
 
-Gletser paling sering tertukar dengan gunung. Dari 553 foto gletser, CNN menyebut 102 sebagai gunung dan MobileNetV2 menyebut 61 sebagai gunung. Arah sebaliknya masih terjadi 45 kali pada MobileNetV2. Gabungan 106 kasus ini mencakup sekitar 51% dari 209 kesalahannya. Foto dengan lereng bersalju mungkin memuat ciri kedua kelas. Audit contoh salah prediksi diperlukan untuk menguji dugaan tersebut.
+Gletser paling sering tertukar dengan gunung. Dari 553 foto gletser, CNN menyebut 61 sebagai gunung dan MobileNetV2 menyebut 51 sebagai gunung. Arah sebaliknya terjadi 45 kali pada MobileNetV2. Gabungan 96 kasus ini mencakup sekitar 48% dari 201 kesalahan MobileNetV2. Foto dengan lereng bersalju mungkin memuat ciri kedua kelas. Audit contoh salah prediksi diperlukan untuk menguji dugaan tersebut.
 
 Waktu latih mencakup validasi tiap epoch. CNN mengisi cache RAM yang kemudian dipakai MobileNetV2. Waktu uji mencakup pemuatan foto dan dapat dipengaruhi cache sistem operasi. Angka ini belum mengukur kecepatan inferensi murni.
 
@@ -120,14 +123,7 @@ Pada MobileNetV2 proyek, kelas **Hutan** memperoleh F1 tertinggi (98,64%), sedan
 
 ![Confusion matrix proyek](results/perbandingan.png)
 
-### Ringkasan konfigurasi proyek
-
-| Model | Accuracy | Macro F1 | Epoch checkpoint |
-|---|---:|---:|---:|
-| CNN Sederhana | 86,97% | 87,16% | 27 |
-| MobileNetV2 | **93,30%** | **93,44%** | 3 |
-
-MobileNetV2 memberi hasil test terbaik . Accuracy validasi checkpoint-nya 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
+Accuracy validasi MobileNetV2 pada checkpoint epoch 3 adalah 93,41%, berdekatan dengan accuracy test 93,30%. Ketika training diteruskan setelah epoch 3, loss validasi memburuk walau loss train menurun. Karena itu checkpoint dipilih dengan validation loss dan early stopping.
 
 [Detail proyek](results/metrics.json) · [Grafik perbandingan proyek](results/perbandingan.png)
 
@@ -135,17 +131,22 @@ MobileNetV2 memberi hasil test terbaik . Accuracy validasi checkpoint-nya 93,41%
 
 ## 🎨 Fitur Aplikasi
 
-- Unggah gambar JPG, JPEG, atau PNG
-- Pratinjau gambar sebelum prediksi
-- Beralih antara CNN Sederhana dan MobileNetV2
-- Lihat kelas prediksi dan skor confidence
-- Bandingkan skor keenam kelas
+- Pilih satu dari enam foto contoh untuk langsung menjalankan prediksi. Galeri dapat digeser ke samping dengan scroll wheel.
+- Upload gambar JPG, JPEG, atau PNG dari komputer.
+- Tempel screenshot dari clipboard. Ambil screenshot dengan `Win + Shift + S`, kembali ke dashboard, lalu tekan `Ctrl + V`.
+- Lihat pratinjau, nama berkas, dan dimensi foto.
+- Bandingkan CNN Sederhana dan MobileNetV2 pada foto yang sama.
+- Lihat kategori utama, kandidat kedua, skor relatif, dan selisih skor. Selisih skor bukan jaminan prediksi benar.
+- Lihat ringkasan kesepakatan atau perbedaan model, riwayat sementara sesi, dan unduh ringkasan sesi sebagai CSV.
+- Tampilkan keadaan kosong, proses analisis, serta pesan pemulihan untuk file atau model yang bermasalah.
 
 Aplikasi saat ini dijalankan lokal. Demo publik belum diterbitkan.
 
 ## 🚀 Instalasi dan Penggunaan
 
-Setelah instalasi, jalankan `python -m streamlit run app.py --server.address localhost`. Untuk mengevaluasi notebook, buka salah satu berkas di folder `notebooks/` dengan Jupyter dari direktori proyek.
+Setelah instalasi, jalankan `python -m streamlit run app.py --server.address localhost`, lalu buka http://localhost:8501. Pilih foto contoh atau upload foto. Untuk screenshot, tekan `Win + Shift + S`, pilih area, kembali ke dashboard, lalu tekan `Ctrl + V`. Tombol CSV mengunduh ringkasan foto yang sudah dianalisis selama sesi browser. Foto diproses untuk prediksi dan tidak disimpan sebagai riwayat oleh aplikasi.
+
+Untuk mengevaluasi notebook, buka salah satu berkas di folder `notebooks/` dengan Jupyter dari direktori proyek. Jalankan `python check_app.py` untuk memeriksa galeri, prediksi, ringkasan, ekspor CSV, dan validasi gambar tempel.
 
 
 ## 📁 Struktur Proyek
@@ -156,12 +157,15 @@ UAP/
 ├── train.py
 ├── scenery.py
 ├── dataset/data/seg_train/ dan seg_test/
+├── assets/examples/        foto contoh enam kelas
+├── components/             komponen tempel screenshot
 ├── models/                 checkpoint proyek
 ├── results/                metrik, grafik, laporan, confusion matrix
 ├── notebooks/              evaluasi masing-masing model
 ├── model_info/             metadata bobot dan panduan
 ├── check_app.py
 ├── compare.py
+├── DEMO.md                 panduan demo dan latihan tanya jawab
 ├── requirements.txt
 └── README.md
 ```
