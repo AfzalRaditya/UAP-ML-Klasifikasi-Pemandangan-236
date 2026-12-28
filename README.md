@@ -174,7 +174,7 @@ UAP/
 
 - [Evaluasi CNN Sederhana](notebooks/hasil_cnn.ipynb)
 - [Evaluasi MobileNetV2](notebooks/hasil_mobilenet.ipynb)
-- [Panduan demo dan latihan tanya jawab](DEMO.md)
+- [Panduan demo](DEMO.md)
 
 ## ⚠️ Keterbatasan
 
